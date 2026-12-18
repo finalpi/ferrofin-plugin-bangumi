@@ -1,0 +1,29 @@
+[package]
+name = "ferrofin-plugin-bangumi"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "动漫条目、分集简介、评分、海报和可选的看过同步。"
+publish = false
+
+[package.metadata.ferrofin]
+guid = "c758bfd0-a5ca-4a19-8dd1-552c8209b1de"
+name = "Bangumi"
+description = "动漫条目、分集简介、评分、海报和可选的看过同步。"
+owner = "finalpi"
+category = "Metadata"
+egress = ["api.bgm.tv", "lain.bgm.tv"]
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = "0.63"
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

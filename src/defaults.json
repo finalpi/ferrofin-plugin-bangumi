@@ -1,0 +1,12 @@
+{
+  "Metadata": true,
+  "Search": true,
+  "Rating": true,
+  "Tags": true,
+  "Artwork": true,
+  "Sync": false,
+  "SyncRecent": false,
+  "UserId": "",
+  "AccessToken": "",
+  "Threshold": 90
+}

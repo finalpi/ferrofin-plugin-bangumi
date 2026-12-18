@@ -1,0 +1,137 @@
+<div id="bangumiSettings" data-role="page" class="page type-interior pluginConfigurationPage">
+  <div data-role="content">
+    <div class="content-primary" style="max-width:48em;margin-inline:auto;padding-bottom:3em">
+      <h1>Bangumi</h1>
+      <form>
+        <fieldset style="border:0;padding:0;display:grid;gap:1em">
+          <legend class="sectionTitle" style="margin-bottom:.6em">刮削设置</legend>
+          <div class="fieldDescription">优先使用已有 Bangumi ID。分集预览请填章节 ID。 在媒体库设置中勾选 Bangumi 并调整优先级。</div>
+          <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Metadata"><span>提供条目元数据</span></label>
+          <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Search"><span>缺少 ID 时按标题和年份搜索</span></label>
+          <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Rating"><span>提供社区评分</span></label>
+          <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Tags"><span>提供标签</span></label>
+          <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Artwork"><span>获取封面海报</span></label>
+        </fieldset>
+        <h2>同步到 Bangumi</h2>
+        <p class="fieldDescription">单向标记看过。只同步绑定用户的电影和分集。番剧需已在 Bangumi 收藏。令牌存入管理员插件配置。</p>
+        <div style="display:grid;gap:1em">
+          <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Sync"><span>播放达到阈值后，在停止播放时标记看过</span></label>
+          <label>Ferrofin 用户<select is="emby-select" name="UserId"></select></label>
+          <label>播放阈值 (%)<input is="emby-input" type="number" min="70" max="100" name="Threshold"></label>
+          <label>Bangumi Access Token<input is="emby-input" name="AccessToken" type="password" autocomplete="new-password"></label>
+          <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="ClearToken"><span>清除已保存的令牌并关闭同步</span></label>
+          <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="SyncRecent"><span>允许计划任务补报最近 50 个已看条目，每次最多 5 个（含手动标记）</span></label>
+          <div class="fieldDescription">导入本地已有的 Bangumi ID 即可同步旧条目。导入只读取本地媒体库，后续刮削也会自动记录匹配。</div>
+          <button is="emby-button" type="button" data-import class="raised"><span>导入已有 ID</span></button>
+        </div>
+        <br>
+        <button is="emby-button" type="submit" class="raised button-submit block" disabled><span>保存设置</span></button>
+        <p data-msg role="status" aria-live="polite"></p>
+      </form>
+      <h2>查询预览</h2>
+      <p class="fieldDescription">按已保存的设置查询。可以只填 ID，测试结果不会写入媒体库。</p>
+      <div style="display:flex;flex-wrap:wrap;gap:1em;align-items:end">
+        <label style="min-width:8em">类型<select is="emby-select" name="kind"><option value="Series">剧集</option><option value="Season">季度</option><option value="Movie">剧场版</option><option value="Episode">分集</option></select></label>
+        <label style="flex:1;min-width:10em">名称<input is="emby-input" name="name" placeholder="星际牛仔"></label>
+        <label>年份<input is="emby-input" name="year" style="width:6em" inputmode="numeric"></label>
+        <label>Bangumi ID<input is="emby-input" name="id" style="width:9em" inputmode="numeric"></label>
+      </div>
+      <button type="button" is="emby-button" class="raised" data-preview><span>查询</span></button>
+      <div data-result style="white-space:pre-wrap;line-height:1.65" role="status"></div>
+    </div>
+  </div>
+  <script type="text/javascript">
+  (function(){
+    const pluginId = '__ID__';
+    const page = document.getElementById('bangumiSettings');
+    const el = selector => page.querySelector(selector);
+    const field = key => el('[name="'+key+'"]');
+    const msg = el('[data-msg]');
+    const save = el('[type=submit]');
+    const switches = Array.from(page.querySelectorAll('input[type=checkbox]'));
+    let config;
+    function send(path, data) {
+      return ApiClient.ajax({type:'POST',url:ApiClient.getUrl('Plugins/'+pluginId+'/web/'+path),
+        data:JSON.stringify(data), contentType:'application/json', dataType:'json'});
+    }
+    async function load(){
+      save.disabled = true;
+      try {
+        config = await ApiClient.getPluginConfiguration(pluginId);
+        switches.forEach(box=>{box.checked=config[box.name]===true;});
+        field('ClearToken').checked=false;
+        field('Threshold').value=config.Threshold||90;
+        field('AccessToken').value='';
+        field('AccessToken').placeholder=config.AccessToken?'已保存，留空保留原令牌':'需 write:collection 权限';
+        const users=await ApiClient.getJSON(ApiClient.getUrl('Users'));
+        const select=field('UserId');
+        select.replaceChildren(new Option('请选择用户',''));
+        users.forEach(u=>select.add(new Option(u.Name,u.Id)));
+        select.value=config.UserId||'';
+        save.disabled=false;
+      } catch(e){msg.textContent='配置加载失败，请确认使用管理员账号登录。';}
+    }
+    page.addEventListener('pageshow',load);
+    load();
+    el('form').addEventListener('submit',async function(e){
+      e.preventDefault();
+      if (!config || save.disabled) return;
+      const updated = Object.assign({},config);
+      switches.forEach(box=>{updated[box.name]=box.checked;});
+      delete updated.ClearToken;
+      updated.UserId=field('UserId').value;
+      updated.Threshold=Number(field('Threshold').value);
+      updated.AccessToken=field('AccessToken').value.trim()||config.AccessToken;
+      if(field('ClearToken').checked){updated.AccessToken='';updated.Sync=false;updated.SyncRecent=false;}
+      if(updated.Sync && (!updated.UserId || !updated.AccessToken)){msg.textContent='请选择用户并填入访问令牌。';return;}
+      if(updated.SyncRecent && !updated.Sync){msg.textContent='补报需要先启用观看同步。';return;}
+      save.disabled=true;
+      try{
+        await ApiClient.updatePluginConfiguration(pluginId,updated);
+        config=updated;
+        msg.textContent='设置已保存';
+        await load();
+      }catch(e){ msg.textContent='保存失败，请重试。'; }
+      finally{ save.disabled=false; }
+    });
+    el('[data-preview]').addEventListener('click',async function(){
+      const result=el('[data-result]');
+      result.textContent='正在查询…';
+      this.disabled=true;
+      try{
+        const data={};
+        ['kind','name','year','id'].forEach(k=>{data[k]=field(k).value.trim();});
+        if(!data.id && !data.name){result.textContent='请填写名称或 ID。';return;}
+        if(data.id && !/^[1-9]\d*$/.test(data.id)){result.textContent='ID 应为正整数。';return;}
+        const r=await send('lookup', data);
+        result.textContent=r.id ?
+          [r.title, [r.year,'ID '+r.id,r.rating ? r.rating+' 分' : ''].filter(Boolean).join(' · '),r.overview].filter(Boolean).join('\n') :
+          '未找到唯一匹配的条目，请核对类型、年份或直接填写 ID。';
+      }catch(e){ result.textContent='查询失败，请检查网络和数据源状态。'; }
+      finally{this.disabled=false;}
+    });
+    el('[data-import]').addEventListener('click',async function(){
+      this.disabled=true;
+      try{
+        const rows=[];
+        let index=0;
+        while(true){
+          const data=await ApiClient.getJSON(ApiClient.getUrl('Items',{Recursive:true,IncludeItemTypes:'Movie,Episode',Fields:'ProviderIds',StartIndex:index,Limit:250,SortBy:'SortName',SortOrder:'Ascending'}));
+          if(!data.Items.length)break;
+          for(const x of data.Items){
+            const id=(x.ProviderIds||{}).Bangumi;
+            if(id && /^[1-9]\d*$/.test(id))rows.push([x.Id,x.Type,id]);
+          }
+          index+=data.Items.length;
+          msg.textContent='已读取 '+index+' 条';
+          if(index>=data.TotalRecordCount || index>100000)break;
+        }
+        if(!rows.length){msg.textContent='没有找到已有的 Bangumi ID。';return;}
+        const r=await send('index',{rows});
+        msg.textContent='已导入 '+r.count+' 条映射。';
+      }catch(e){msg.textContent='导入失败，原有映射仍可使用。';}
+      finally{this.disabled=false;}
+    });
+  })();
+  </script>
+</div>

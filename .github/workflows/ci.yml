@@ -39,6 +39,8 @@ jobs:
             bash build.sh
             gh release create "v$version" dist/*.wasm --target "$GITHUB_SHA" --generate-notes
           fi
+          # The release tag was created after checkout. The catalog reads its WIT revision.
+          git fetch --tags origin
           bash scripts/gen-manifest.sh
           jq -e '.[0].versions | length > 0' site/manifest.json
       - uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453

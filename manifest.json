@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Bangumi",
+    "description": "动漫条目、分集简介、评分、海报和可选的看过同步。",
+    "overview": "动漫条目、分集简介、评分、海报和可选的看过同步。",
+    "owner": "finalpi",
+    "category": "Metadata",
+    "guid": "c758bfd0-a5ca-4a19-8dd1-552c8209b1de",
+    "versions": [
+      {
+        "version": "0.1.0",
+        "targetAbi": "ferrofin:plugin@0.5.0",
+        "sourceUrl": "https://github.com/finalpi/ferrofin-plugin-bangumi/releases/download/v0.1.0/ferrofin_plugin_bangumi.wasm",
+        "checksum": "8b608d55db631ccbea887f46be8c8896",
+        "sha256": "b337c84fc21e6a3401ea2cff419f4e14bfd2f206c4dcc205f8d697a06df44c56",
+        "timestamp": "2026-12-18T04:34:17Z",
+        "repositoryName": "finalpi/ferrofin-plugin-bangumi",
+        "repositoryUrl": "https://github.com/finalpi/ferrofin-plugin-bangumi"
+      }
+    ]
+  }
+]

@@ -8,6 +8,16 @@
     "guid": "c758bfd0-a5ca-4a19-8dd1-552c8209b1de",
     "versions": [
       {
+        "version": "0.2.0",
+        "targetAbi": "ferrofin:plugin@0.5.0",
+        "sourceUrl": "https://github.com/finalpi/ferrofin-plugin-bangumi/releases/download/v0.2.0/ferrofin_plugin_bangumi.wasm",
+        "checksum": "0c3f72613b32033a98fcc515e0a531e1",
+        "sha256": "d961ee09b5ee5a3d0ef70d338d470df9d142da33ff98a33a8a0e1bc336f7fa54",
+        "timestamp": "2026-12-18T04:58:18Z",
+        "repositoryName": "finalpi/ferrofin-plugin-bangumi",
+        "repositoryUrl": "https://github.com/finalpi/ferrofin-plugin-bangumi"
+      },
+      {
         "version": "0.1.0",
         "targetAbi": "ferrofin:plugin@0.5.0",
         "sourceUrl": "https://github.com/finalpi/ferrofin-plugin-bangumi/releases/download/v0.1.0/ferrofin_plugin_bangumi.wasm",

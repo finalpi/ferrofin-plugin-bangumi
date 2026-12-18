@@ -195,12 +195,14 @@ fn episode_from_list(subject: u64, no: u64) -> Result<Option<Value>, String> {
 
 fn parse(v: &Value, ep: bool, cfg: &Value) -> Option<Record> {
     let id = number(&v["id"])?;
-    let title = text(&v["name_cn"]).or_else(|| text(&v["name"]))?;
+    let localized_title = text(&v["name_cn"]);
+    let title = localized_title.clone().or_else(|| text(&v["name"]))?;
     if ep {
         number(&v["subject_id"])?;
         return Some(Record {
             id,
             title,
+            localized_title,
             overview: text(&v["desc"]),
             year: v["airdate"].as_str().and_then(year),
             ..Default::default()
@@ -229,6 +231,7 @@ fn parse(v: &Value, ep: bool, cfg: &Value) -> Option<Record> {
     Some(Record {
         id,
         title,
+        localized_title,
         overview: text(&v["summary"]),
         year: v["date"].as_str().and_then(year),
         rating: if cfg["Rating"] == false {
@@ -329,6 +332,22 @@ pub fn images(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn original_names_stay_in_preview_when_translation_is_missing() {
+        let v = json!({"id":19,"subject_id":25,"name":"Original","name_cn":"  "});
+        let record = parse(&v, true, &json!({})).unwrap();
+        assert_eq!(record.title, "Original");
+        assert!(record.localized_title.is_none());
+        let v = json!({"id":19,"subject_id":25,"name":"Original","name_cn":" 中文集名 "});
+        assert_eq!(
+            parse(&v, true, &json!({}))
+                .unwrap()
+                .localized_title
+                .as_deref(),
+            Some("中文集名")
+        );
+    }
+
     #[test]
     fn episode_mapping() {
         assert_eq!(episode_number("Show.S01E05.1080p.mkv"), Some((1, 5)));

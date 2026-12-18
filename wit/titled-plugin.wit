@@ -1,0 +1,12 @@
+package ferrofin:plugin@0.5.0;
+
+/// Optional capability for providers that can supply a display title.
+/// Keep the base lookup so the component also loads on unextended hosts.
+world titled-plugin {
+    include plugin;
+    use types.{item-summary as title-item, metadata-result as title-metadata};
+
+    /// Called instead of metadata-lookup, once per item. The second element
+    /// is the proposed display name, subject to normal provider order and locks.
+    export metadata-lookup-with-title: func(item: title-item, provider-ids: list<tuple<string, string>>) -> result<option<tuple<title-metadata, option<string>>>, string>;
+}

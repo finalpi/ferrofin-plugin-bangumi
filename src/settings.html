@@ -7,6 +7,7 @@
           <legend class="sectionTitle" style="margin-bottom:.6em">刮削设置</legend>
           <div class="fieldDescription">优先使用已有 Bangumi ID。分集预览请填章节 ID。 在媒体库设置中勾选 Bangumi 并调整优先级。</div>
           <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Metadata"><span>提供条目元数据</span></label>
+          <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Title"><span>提供中文标题（需服务端支持）</span></label>
           <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Search"><span>缺少 ID 时按标题和年份搜索</span></label>
           <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Rating"><span>提供社区评分</span></label>
           <label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" name="Tags"><span>提供标签</span></label>
@@ -58,7 +59,7 @@
       save.disabled = true;
       try {
         config = await ApiClient.getPluginConfiguration(pluginId);
-        switches.forEach(box=>{box.checked=config[box.name]===true;});
+        switches.forEach(box=>{box.checked=box.name==="Title" ? config.Title!==false : config[box.name]===true;});
         field('ClearToken').checked=false;
         field('Threshold').value=config.Threshold||90;
         field('AccessToken').value='';

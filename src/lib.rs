@@ -1,7 +1,7 @@
 //! Ferrofin component. All network and persistent storage access goes through the host.
 #[allow(clippy::too_many_arguments)]
 mod bindings {
-    wit_bindgen::generate!({path:"wit",world:"plugin"});
+    wit_bindgen::generate!({path:"wit",world:"titled-plugin"});
 }
 mod matching;
 mod provider;
@@ -102,6 +102,7 @@ impl<'a> Query<'a> {
 struct Record {
     id: u64,
     title: String,
+    localized_title: Option<String>,
     overview: Option<String>,
     year: Option<i32>,
     rating: Option<f64>,
@@ -219,12 +220,28 @@ impl Guest for Plugin {
         item: ItemSummary,
         ids: Vec<(String, String)>,
     ) -> Result<Option<MetadataResult>, String> {
+        Self::metadata_lookup_with_title(item, ids)
+            .map(|answer| answer.map(|(metadata, _)| metadata))
+    }
+
+    fn metadata_lookup_with_title(
+        item: ItemSummary,
+        ids: Vec<(String, String)>,
+    ) -> Result<Option<(MetadataResult, Option<String>)>, String> {
         let cfg = config();
         if cfg["Metadata"] == false {
             return Ok(None);
         }
-        query_item(&item, &ids, &cfg).map(|r| r.map(Record::metadata))
+        Ok(query_item(&item, &ids, &cfg)?.map(|mut record| {
+            let title = if cfg["Title"] == false {
+                None
+            } else {
+                record.localized_title.take()
+            };
+            (record.metadata(), title)
+        }))
     }
+
     fn remote_images(item: ItemSummary) -> Result<Vec<ImageCandidate>, String> {
         let cfg = config();
         if cfg["Artwork"] == false || !KINDS.contains(&item.kind.as_str()) || item.kind == "Episode"

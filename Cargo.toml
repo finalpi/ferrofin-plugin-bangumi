@@ -1,6 +1,6 @@
 [package]
 name = "ferrofin-plugin-bangumi"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 description = "动漫条目、分集简介、评分、海报和可选的看过同步。"
